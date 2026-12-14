@@ -7,7 +7,7 @@ Magpie 原生插件（Provider ID: `gaccode`），通过 **一份 GAC API Key** 
 ```bash
 # 从 npm 或 GitHub 安装
 magpie plugin add magpie-gaccode
-# 或：magpie plugin add 'github:Liar0320/magpie-gaccode#v0.1.8'
+# 或：magpie plugin add 'github:Liar0320/magpie-gaccode#v0.1.9'
 
 # 一步登录（默认直连 gaccode.com），支持以下三种输入方式（顺序不限）：
 #   1) 仅 API Key（推荐同事使用）：        sk-xxxxxxxx

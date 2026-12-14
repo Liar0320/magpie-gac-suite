@@ -1,6 +1,6 @@
 {
   "name": "magpie-gaccode",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "GACCode provider plugin for Magpie (Claude, Codex, Gemini) with 1-step login, relay switching, and quota reporting",
   "type": "module",
   "main": "./gac-suite.mjs",
