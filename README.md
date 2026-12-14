@@ -21,7 +21,7 @@ magpie quota gac-suite
 
 ### 切换 Relay 中继线路（可选）
 
-默认接入点为 `https://gaccode.com`。如需切换到中继线路（如 `relay01`、`relay05`、`relay08`、`relay11`），无需重新登录，直接通过 `magpie plugin options` 设置 `host`（桌面端也可在 Plugin options 中编辑）：
+默认接入点为 `https://gaccode.com`。如需切换到中继线路（如 `relay01`、`relay05`、`relay08`、`relay11`），无需重新登录，直接通过 `magpie plugin options` 设置 `host`（或直接编辑 `~/.config/magpie/plugins.json` 中对应插件条目的 `options`）：
 
 ```bash
 magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' '{"host":"https://relay01.gaccode.com"}'
