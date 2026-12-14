@@ -1,4 +1,5 @@
 const id = "gac-suite"
+const icon = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iNjIiIGhlaWdodD0iNjIiIHJ4PSIxNSIgZmlsbD0iIzE0MjEzRCIvPjxwYXRoIGQ9Ik0zOSAyMWExNSAxNSAwIDEgMCAxIDIyVjMyaC05IiBmaWxsPSJub25lIiBzdHJva2U9IiNGOEZBRkMiIHN0cm9rZS13aWR0aD0iNS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjIwIiByPSIzLjUiIGZpbGw9IiM2MUUyQkEiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjMyIiByPSIzLjUiIGZpbGw9IiNGRkJEOEEiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjQ0IiByPSIzLjUiIGZpbGw9IiM5QkI3RkYiLz48L3N2Zz4="
 
 const routes = [
   {
@@ -45,6 +46,7 @@ export const GacSuite = async () => ({
   },
   auth: {
     provider: id,
+    icon,
     methods: [{ type: "api", label: "GAC API Key" }],
     async loader(getAuth) {
       const key = (await getAuth())?.key
