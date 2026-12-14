@@ -87,4 +87,56 @@ export const GacSuite = async () => ({
       }
     },
   },
+  provider: {
+    id,
+    async models(provider, { auth, signal } = {}) {
+      const existing = provider?.models ?? {}
+      if (auth?.type !== "api" || !auth.key) return existing
+
+      const key = auth.key
+      const dynamicRoutes = routes.filter(({ npm }) => npm !== "@ai-sdk/google")
+      const results = await Promise.all(dynamicRoutes.map(async (route) => {
+        const headers = new Headers({ authorization: `Bearer ${key}` })
+        if (route.npm === "@ai-sdk/anthropic") headers.set("x-api-key", key)
+        try {
+          const res = await fetch(`${route.api}/models`, { headers, signal, redirect: "error" })
+          if (!res.ok) return { route, ok: false, items: [] }
+          const json = await res.json()
+          const items = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : []
+          return { route, ok: items.length > 0, items }
+        } catch (err) {
+          if (signal?.aborted) throw err
+          return { route, ok: false, items: [] }
+        }
+      }))
+
+      if (results.every((r) => !r.ok)) return existing
+
+      const next = {}
+      for (const [modelId, m] of Object.entries(existing)) {
+        if (m?.api?.npm === "@ai-sdk/google") next[modelId] = m
+      }
+      for (const { route, ok, items } of results) {
+        if (!ok) {
+          for (const [modelId, m] of Object.entries(existing)) {
+            if (m?.api?.npm === route.npm) next[modelId] = m
+          }
+          continue
+        }
+        for (const item of items) {
+          const modelId = typeof item?.id === "string" ? item.id.trim() : ""
+          if (!modelId) continue
+          const prev = existing[modelId]
+          next[modelId] = {
+            ...(prev ?? {}),
+            id: modelId,
+            providerID: id,
+            name: item.display_name || item.name || prev?.name || modelId,
+            api: { id: modelId, url: route.api, npm: route.npm },
+          }
+        }
+      }
+      return next
+    },
+  },
 })
