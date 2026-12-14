@@ -54,11 +54,9 @@ const CODEX_MODELS = [
 ].map((m) => ({ ...m, family: "codex" }))
 
 const GEMINI_MODELS = [
-  { id: "gemini-3-pro-high", name: "Gemini 3 Pro High", context: 1_000_000, output: 65_536, reasoning: true, images: true },
-  { id: "gemini-3-pro-low", name: "Gemini 3 Pro Low", context: 1_000_000, output: 65_536, reasoning: true, images: true },
-  { id: "gemini-3-flash", name: "Gemini 3 Flash", context: 1_000_000, output: 65_536, reasoning: true, images: true },
-  { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", context: 1_000_000, output: 65_536, reasoning: true, images: true },
-  { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", context: 1_000_000, output: 65_536, reasoning: true, images: true },
+  { id: "gemini-4-neon", name: "Gemini 4 Neon", context: 1_000_000, output: 65_536, reasoning: true, images: true },
+  { id: "gemini-4-carbon", name: "Gemini 4 Carbon", context: 1_000_000, output: 65_536, reasoning: true, images: true },
+  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", context: 1_000_000, output: 65_536, reasoning: true, images: true },
 ].map((m) => ({ ...m, family: "gemini" }))
 
 const DEFAULTS = [...CLAUDE_MODELS, ...CODEX_MODELS, ...GEMINI_MODELS]
