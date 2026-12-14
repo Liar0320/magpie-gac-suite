@@ -10,7 +10,7 @@ const FELL_BACK = Symbol.for("magpie.fellBack")
 function routeFor(family, host = HOST_DEFAULT) {
   if (family === "claude") return { npm: ANTHROPIC, api: `${host}/claudecode/v1` }
   if (family === "codex") return { npm: RESPONSES, api: `${host}/codex/v1` }
-  if (family === "gemini") return { npm: GOOGLE, api: `${host}/gemini/v1beta` }
+  if (family === "gemini") return { npm: GOOGLE, api: `${host}/genai/v1beta` }
   throw new Error(`Unknown GAC family: ${family}`)
 }
 
@@ -120,7 +120,7 @@ function managedFamily(url) {
   if (url.hostname !== "gaccode.com" && !/^relay\d+\.gaccode\.com$/.test(url.hostname)) return null
   if (/^\/claudecode\/v1(?:\/|$)/.test(url.pathname)) return "claude"
   if (/^\/codex\/v1(?:\/|$)/.test(url.pathname)) return "codex"
-  if (/^\/gemini\/v1beta(?:\/|$)/.test(url.pathname)) return "gemini"
+  if (/^\/genai\/v1beta(?:\/|$)/.test(url.pathname)) return "gemini"
   return null
 }
 
@@ -500,10 +500,9 @@ export const GacSuite = async (_ctx = {}, options = {}) => {
         const settled = await Promise.allSettled([
           fetchFamilyCatalog("claude", host, key, signal),
           fetchFamilyCatalog("codex", host, key, signal),
-          fetchFamilyCatalog("gemini", host, key, signal),
         ])
 
-        const [claudeRes, codexRes, geminiRes] = settled
+        const [claudeRes, codexRes] = settled
         if (claudeRes.status === "rejected" || codexRes.status === "rejected") {
           const fallback = Object.fromEntries(
             DEFAULTS
@@ -520,7 +519,7 @@ export const GacSuite = async (_ctx = {}, options = {}) => {
         const list = [
           ...claudeRes.value,
           ...codexRes.value,
-          ...(geminiRes.status === "fulfilled" ? geminiRes.value : GEMINI_MODELS),
+          ...GEMINI_MODELS,
         ]
 
         const ids = new Set()

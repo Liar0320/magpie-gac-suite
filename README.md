@@ -6,7 +6,7 @@ Magpie 原生插件（Provider ID: `gac-suite`），通过 **一份 GAC API Key*
 
 ```bash
 # 从 GitHub 安装
-magpie plugin add 'github:Liar0320/magpie-gac-suite#v0.1.6'
+magpie plugin add 'github:Liar0320/magpie-gac-suite#v0.1.7'
 
 # 一步登录（默认直连 gaccode.com），支持以下三种输入方式（顺序不限）：
 #   1) 仅 API Key（推荐同事使用）：        sk-xxxxxxxx
@@ -26,17 +26,17 @@ magpie quota gac-suite
 默认接入点为 `https://gaccode.com`。如需切换到中继线路（如 `relay01`、`relay05`、`relay08`、`relay11`），无需重新登录，直接通过 `magpie plugin options` 设置 `host`（或直接编辑 `~/.config/magpie/plugins.json` 中对应插件条目的 `options`）：
 
 ```bash
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.6' '{"host":"https://relay01.gaccode.com"}'
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' '{"host":"https://relay01.gaccode.com"}'
 magpie provider refresh gac-suite
 
 # 恢复默认主站
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.6' off
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' off
 ```
 
 如果登录时只填了 API Key，后续想单独补充网站 JWT 查套餐/USD/加油包，也可写入 `options`：
 
 ```bash
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.6' '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
 ```
 
 ---
@@ -47,13 +47,13 @@ magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.6' '{"host":"https:
 
 | 能力维度 | Claude (`@ai-sdk/anthropic`) | Codex (`@ai-sdk/openai`) | Gemini (`@ai-sdk/google`) |
 |---|---|---|---|
-| **上游端点** | `<host>/claudecode/v1` | `<host>/codex/v1` | `<host>/gemini/v1beta` |
+| **上游端点** | `<host>/claudecode/v1` | `<host>/codex/v1` | `<host>/genai/v1beta` |
 | **认证请求头** | `Authorization: Bearer <key>` + `x-api-key: <key>` | `Authorization: Bearer <key>` | `x-goog-api-key: <key>`（遇 `401` 自动回退一次 `Bearer`） |
-| **动态模型发现** | `GET /claudecode/v1/models` | `GET /codex/v1/models` | `GET /gemini/v1beta/models`（需 API Key） |
-| **失败回退策略** | 任一主路（Claude/Codex）失败则整表回退内置默认 + 已有缓存，并标记 `magpie.fellBack` | 同左 | 单路失败仅回退内置 `GEMINI_MODELS`，不影响 Claude/Codex 动态列表 |
+| **动态模型发现** | `GET /claudecode/v1/models` | `GET /codex/v1/models` | 内置静态列表（上游 `/genai/v1beta/models` 不提供目录） |
+| **失败回退策略** | 任一主路（Claude/Codex）失败则整表回退内置默认 + 已有缓存，并标记 `magpie.fellBack` | 同左 | 直接使用内置 `GEMINI_MODELS` |
 | **内置模型元数据** | 9 款（200K / 64K，除 Haiku 4.5 外均声明 `reasoning` / `tool_call` / `images`） | 12 款（400K / 128K，均声明 `reasoning` / `tool_call` / `images` 及 `xhigh` 档位） | 3 款（`gemini-4-neon` / `gemini-4-carbon` / `gemini-4-hydrogen`，1M / 65K） |
-| **未知动态模型** | 自动收录；`limit` 设为 `{ context: 0, output: 0 }`（表示未知），`toolcall/reasoning` 为 `false` | 同左 | 同左 |
-| **当前验证状态** | 结构与路由已单测（mock）；待真实 Key 实测 | 结构与路由已单测（mock）；待真实 Key 实测 | 实验性；`gaccode.com/gemini/v1beta` 直连兼容性未实测 |
+| **未知动态模型** | 自动收录；`limit` 设为 `{ context: 0, output: 0 }`（表示未知），`toolcall/reasoning` 为 `false` | 同左 | 可在 Magpie 中手动添加 |
+| **当前验证状态** | 已通过真实 `magpie provider test` | 已通过真实 `magpie provider test` | 已切换至 `/genai/v1beta`，待实测 `magpie provider test` |
 
 ### 2. 插件通用能力
 
@@ -71,8 +71,8 @@ magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.6' '{"host":"https:
 
 ## 风险与限制评估
 
-1. **Gemini `/gemini/v1beta` 端点兼容性未实测（高关注）**
-   - GAC 官方 Gemini 启动器走 Code Assist，而本插件直连 `https://gaccode.com/gemini/v1beta`。流式输出、工具调用、取消请求以及具体账号的模型权限均尚未在真实主站环境验证；如果后续实测不可用，需通过 `models.<id>.disabled` 禁用或切换回 `/genai/v1beta`。
+1. **Gemini `/genai/v1beta` 无动态目录接口**
+   - 上游 `/genai/v1beta/models` 返回 404，因此 Gemini 模型依赖内置静态列表（`gemini-4-neon`、`gemini-4-carbon`、`gemini-4-hydrogen`）；若后续新增 Gemini 模型，需更新插件或在 Magpie 界面手动添加。
 2. **各 Relay 节点对三路协议的兼容度可能不一致**
    - 默认直连 `https://gaccode.com`；通过 `magpie plugin options` 切换 `relay01`、`relay05`、`relay08`、`relay11` 后，建议执行 `magpie provider refresh gac-suite` 验证该中继下各路模型是否可用。
 3. **模型能力与上下文上限仅为预设声明**
