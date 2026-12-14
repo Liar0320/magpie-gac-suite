@@ -1,24 +1,25 @@
-# GAC Suite (`magpie-gac-suite`)
+# GACCode (`gaccode`)
 
-Magpie 原生插件（Provider ID: `gac-suite`），通过 **一份 GAC API Key** 统一接入 `gaccode.com`（支持主站与多个 Relay 中继切换）下的 Claude、Codex 与 Gemini 三个协议族，并提供动态模型发现与只读额度查询。
+Magpie 原生插件（Provider ID: `gaccode`），通过 **一份 GAC API Key** 统一接入 `gaccode.com`（支持主站与多个 Relay 中继切换）下的 Claude、Codex 与 Gemini 三个协议族，并提供动态模型发现与只读额度查询。
 
 ## 安装与使用
 
 ```bash
-# 从 GitHub 安装
-magpie plugin add 'github:Liar0320/magpie-gac-suite#v0.1.7'
+# 从 npm 或 GitHub 安装
+magpie plugin add gaccode
+# 或：magpie plugin add 'github:Liar0320/magpie-gaccode#v0.1.8'
 
 # 一步登录（默认直连 gaccode.com），支持以下三种输入方式（顺序不限）：
 #   1) 仅 API Key（推荐同事使用）：        sk-xxxxxxxx
 #   2) API Key + 网站 JWT（空格分隔）：    sk-xxxxxxxx eyJhbGciOi...
 #   3) 仅网站 JWT（只查额度，不可推理）：  eyJhbGciOi...
-magpie plugin login gac-suite
+magpie plugin login gaccode
 
 # 刷新动态模型列表
-magpie provider refresh gac-suite
+magpie provider refresh gaccode
 
 # 查看额度
-magpie quota gac-suite
+magpie quota gaccode
 ```
 
 ### 切换 Relay 中继线路（可选）
@@ -26,17 +27,17 @@ magpie quota gac-suite
 默认接入点为 `https://gaccode.com`。如需切换到中继线路（如 `relay01`、`relay05`、`relay08`、`relay11`），无需重新登录，直接通过 `magpie plugin options` 设置 `host`（或直接编辑 `~/.config/magpie/plugins.json` 中对应插件条目的 `options`）：
 
 ```bash
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' '{"host":"https://relay01.gaccode.com"}'
-magpie provider refresh gac-suite
+magpie plugin options gaccode '{"host":"https://relay01.gaccode.com"}'
+magpie provider refresh gaccode
 
 # 恢复默认主站
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' off
+magpie plugin options gaccode off
 ```
 
 如果登录时只填了 API Key，后续想单独补充网站 JWT 查套餐/USD/加油包，也可写入 `options`：
 
 ```bash
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
+magpie plugin options gaccode '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
 ```
 
 ---
@@ -64,7 +65,7 @@ magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.7' '{"host":"https:
 | **只读额度查询（含网站 JWT）** | ✅ 已支持 | 额外并发查询 `/api/credits/balance`、`/api/subscriptions`、`/api/me`、`/api/usd-account`、`/api/credits/booster-packs` |
 | **自动申请重置积分（工单）** | ❌ 未启用 | 故意保持完全只读，不自动创建客服工单或变更账号状态 |
 | **Relay 中继节点切换** | ✅ 已支持 | 默认 `gaccode.com`；可通过 `magpie plugin options` 切换 `relay01` / `relay05` / `relay08` / `relay11`；网站 JWT 始终仅发往 `gaccode.com` |
-| **用户配置覆盖** | ✅ 已支持 | 保留 `config.provider["gac-suite"].models` 中的自定义 `limit`、`disabled`、`provider` 等覆盖项 |
+| **用户配置覆盖** | ✅ 已支持 | 保留 `config.provider["gaccode"].models` 中的自定义 `limit`、`disabled`、`provider` 等覆盖项 |
 | **插件图标** | ✅ 已支持 | 使用 `https://gaccode.com/favicon.png`（与 `magpie-gaccode` 统一） |
 
 ---

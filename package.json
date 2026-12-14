@@ -1,12 +1,34 @@
 {
-  "name": "magpie-gac-suite",
-  "version": "0.1.7",
-  "private": true,
+  "name": "gaccode",
+  "version": "0.1.8",
+  "description": "GACCode provider plugin for Magpie (Claude, Codex, Gemini) with 1-step login, relay switching, and quota reporting",
   "type": "module",
   "main": "./gac-suite.mjs",
-  "files": ["gac-suite.mjs"],
+  "exports": "./gac-suite.mjs",
+  "files": [
+    "gac-suite.mjs",
+    "README.md"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "gaccode",
+    "claude",
+    "codex",
+    "gemini",
+    "provider"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Liar0320/magpie-gaccode.git"
+  },
   "magpie": {
-    "name": "GAC Suite",
+    "name": "GACCode",
+    "summary": {
+      "en": "Unified GACCode provider for Claude, Codex, and Gemini with 1-step login, relay switching, and quota reporting.",
+      "zh": "统一接入 GACCode 的 Claude、Codex 与 Gemini，支持一步登录、Relay 线路切换与只读额度查询。"
+    },
     "maxConcurrency": 4,
     "icon": "https://gaccode.com/favicon.png"
   }

@@ -1,4 +1,4 @@
-const PROVIDER = "gac-suite"
+const PROVIDER = "gaccode"
 const HOST_DEFAULT = "https://gaccode.com"
 const ICON = "https://gaccode.com/favicon.png"
 
@@ -299,7 +299,7 @@ async function buildUsage(auth, pluginOptions, providerOptions) {
     ] : []),
   ])
 
-  const out = { plan: "GAC Suite", windows: [], signIn: "kept" }
+  const out = { plan: "GACCode", windows: [], signIn: "kept" }
   const summary = []
   const notes = []
   const balanceLines = []
@@ -407,7 +407,7 @@ export const GacSuite = async (_ctx = {}, options = {}) => {
         }
       }
       cfg.provider[PROVIDER] = {
-        name: "GAC Suite",
+        name: "GACCode",
         website: HOST_DEFAULT,
         npm: ANTHROPIC,
         api: routeFor("claude", defaultHost).api,
@@ -540,6 +540,6 @@ export const GacSuite = async (_ctx = {}, options = {}) => {
 }
 
 export default {
-  id: "gac-suite-auth",
+  id: "gaccode-auth",
   server: GacSuite,
 }
