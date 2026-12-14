@@ -6,10 +6,12 @@ Magpie 原生插件（Provider ID: `gac-suite`），通过 **一份 GAC API Key*
 
 ```bash
 # 从 GitHub 安装
-magpie plugin add 'github:Liar0320/magpie-gac-suite#v0.1.4'
+magpie plugin add 'github:Liar0320/magpie-gac-suite#v0.1.5'
 
-# 一步登录：直接粘贴 API Key（默认直连 gaccode.com）
-# 如只需查询网站完整额度，也可直接粘贴网站 JWT（eyJ...）
+# 一步登录（默认直连 gaccode.com），支持以下三种输入方式（顺序不限）：
+#   1) 仅 API Key（推荐同事使用）：        sk-xxxxxxxx
+#   2) API Key + 网站 JWT（空格分隔）：    sk-xxxxxxxx eyJhbGciOi...
+#   3) 仅网站 JWT（只查额度，不可推理）：  eyJhbGciOi...
 magpie plugin login gac-suite
 
 # 刷新动态模型列表
@@ -24,17 +26,17 @@ magpie quota gac-suite
 默认接入点为 `https://gaccode.com`。如需切换到中继线路（如 `relay01`、`relay05`、`relay08`、`relay11`），无需重新登录，直接通过 `magpie plugin options` 设置 `host`（或直接编辑 `~/.config/magpie/plugins.json` 中对应插件条目的 `options`）：
 
 ```bash
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' '{"host":"https://relay01.gaccode.com"}'
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.5' '{"host":"https://relay01.gaccode.com"}'
 magpie provider refresh gac-suite
 
 # 恢复默认主站
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' off
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.5' off
 ```
 
-如需在使用 API Key 推理的同时补充网站 JWT 查套餐/USD/加油包，也可一并写入 `options`：
+如果登录时只填了 API Key，后续想单独补充网站 JWT 查套餐/USD/加油包，也可写入 `options`：
 
 ```bash
-magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.5' '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
 ```
 
 ---
@@ -57,7 +59,7 @@ magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' '{"host":"https:
 
 | 能力项 | 支持情况 | 说明 |
 |---|---|---|
-| **单 Key 多协议复用** | ✅ 已支持 | 一步登录输入 API Key 即可（也支持直接输入网站 JWT 仅查完整额度） |
+| **单 Key 多协议复用** | ✅ 已支持 | 一步登录输入 `API Key` 即可；也支持 `API Key + 空格 + JWT` 同时开启完整额度 |
 | **只读额度查询（仅 API Key）** | ✅ 已支持 | 请求 `GET /claudecode/v1/cc-status-line`，展示积分余额/上限、恢复速率、非 `1x` 时段倍率、账号邮箱 |
 | **只读额度查询（含网站 JWT）** | ✅ 已支持 | 额外并发查询 `/api/credits/balance`、`/api/subscriptions`、`/api/me`、`/api/usd-account`、`/api/credits/booster-packs` |
 | **自动申请重置积分（工单）** | ❌ 未启用 | 故意保持完全只读，不自动创建客服工单或变更账号状态 |

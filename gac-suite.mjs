@@ -201,12 +201,13 @@ function firstNonEmpty(...values) {
 
 function credentialsOf(auth, pluginOptions, providerOptions) {
   const rawKey = auth?.type === "api" ? firstNonEmpty(auth.key) : ""
-  if (isJwt(rawKey)) {
-    return { apiKey: "", loginToken: rawKey }
-  }
+  const parts = rawKey ? rawKey.split(/[\s,|]+/).filter(Boolean) : []
+  const jwtPart = parts.find((p) => isJwt(p)) ?? ""
+  const keyPart = parts.find((p) => !isJwt(p)) ?? ""
   return {
-    apiKey: rawKey,
+    apiKey: keyPart,
     loginToken: firstNonEmpty(
+      jwtPart,
       pluginOptions?.loginToken,
       providerOptions?.loginToken,
       auth?.metadata?.loginToken,
@@ -422,8 +423,8 @@ export const GacSuite = async (_ctx = {}, options = {}) => {
       icon: ICON,
       methods: [{
         type: "api",
-        label: "GAC API Key / 网站 JWT",
-        placeholder: "输入 API Key（推理+基础额度）或网站 JWT（仅查完整额度）",
+        label: "GAC API Key（可附带网站 JWT）",
+        placeholder: "sk-xxx 或 sk-xxx eyJ...（空格分隔可同时生效）",
       }],
 
       async loader(getAuth) {
