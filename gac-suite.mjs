@@ -1,13 +1,6 @@
 const PROVIDER = "gac-suite"
 const HOST_DEFAULT = "https://gaccode.com"
 const ICON = "https://gaccode.com/favicon.png"
-const RELAY_OPTIONS = [
-  { label: "官方 (gaccode.com)", value: HOST_DEFAULT },
-  { label: "relay01", value: "https://relay01.gaccode.com" },
-  { label: "relay05", value: "https://relay05.gaccode.com" },
-  { label: "relay08", value: "https://relay08.gaccode.com" },
-  { label: "relay11", value: "https://relay11.gaccode.com" },
-]
 
 const ANTHROPIC = "@ai-sdk/anthropic"
 const RESPONSES = "@ai-sdk/openai"
@@ -21,8 +14,10 @@ function routeFor(family, host = HOST_DEFAULT) {
   throw new Error(`Unknown GAC family: ${family}`)
 }
 
-function hostOf(auth) {
-  const raw = String(auth?.metadata?.host ?? HOST_DEFAULT).trim() || HOST_DEFAULT
+function hostOf(auth, pluginOptions, providerOptions) {
+  const raw = String(
+    pluginOptions?.host ?? providerOptions?.host ?? auth?.metadata?.host ?? HOST_DEFAULT,
+  ).trim() || HOST_DEFAULT
   const url = new URL(raw)
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
       (url.pathname !== "/" && url.pathname !== "")) {
@@ -183,9 +178,41 @@ function finiteNumber(value) {
   return Number.isFinite(n) ? n : null
 }
 
-function loginTokenOf(auth) {
-  const t = auth?.metadata?.loginToken || auth?.metadata?.token
-  return typeof t === "string" && t.trim() ? t.trim() : ""
+function isJwt(value) {
+  if (typeof value !== "string") return false
+  const parts = value.trim().split(".")
+  if (parts.length !== 3 || parts.some((p) => !/^[A-Za-z0-9_-]+$/.test(p))) return false
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/")
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4)
+    const parsed = JSON.parse(Buffer.from(b64 + pad, "base64").toString("utf8"))
+    return !!parsed && typeof parsed === "object"
+  } catch {
+    return false
+  }
+}
+
+function firstNonEmpty(...values) {
+  for (const v of values) {
+    if (typeof v === "string" && v.trim()) return v.trim()
+  }
+  return ""
+}
+
+function credentialsOf(auth, pluginOptions, providerOptions) {
+  const rawKey = auth?.type === "api" ? firstNonEmpty(auth.key) : ""
+  if (isJwt(rawKey)) {
+    return { apiKey: "", loginToken: rawKey }
+  }
+  return {
+    apiKey: rawKey,
+    loginToken: firstNonEmpty(
+      pluginOptions?.loginToken,
+      providerOptions?.loginToken,
+      auth?.metadata?.loginToken,
+      auth?.metadata?.token,
+    ),
+  }
 }
 
 function emailFromJwt(token) {
@@ -249,15 +276,17 @@ function sourceError(result) {
   return e?.status === 401 ? "网站凭证未获授权" : e?.message ?? "读取失败"
 }
 
-async function buildUsage(auth) {
-  const token = loginTokenOf(auth)
-  const host = hostOf(auth)
+async function buildUsage(auth, pluginOptions, providerOptions) {
+  const { apiKey, loginToken: token } = credentialsOf(auth, pluginOptions, providerOptions)
+  if (!apiKey && !token) return { error: "未登录", windows: [], signIn: "kept" }
+
+  const host = hostOf(auth, pluginOptions, providerOptions)
   const siteGet = (path) => fetchJson(`${HOST_DEFAULT}/api${path}`, {
     authorization: `Bearer ${token}`,
     "accept-language": "zh",
   }, AbortSignal.timeout(12_000))
   const statusGet = () => fetchJson(`${routeFor("claude", host).api}/cc-status-line`, {
-    "x-api-key": auth.key,
+    "x-api-key": apiKey,
   }, AbortSignal.timeout(12_000))
 
   const settled = await Promise.allSettled([
@@ -267,7 +296,7 @@ async function buildUsage(auth) {
       siteGet("/me"),
       siteGet("/usd-account"),
       siteGet("/credits/booster-packs"),
-      statusGet(),
+      ...(apiKey ? [statusGet()] : []),
     ] : []),
   ])
 
@@ -355,31 +384,34 @@ async function buildUsage(auth) {
   return out
 }
 
-export const GacSuite = async () => {
+export const GacSuite = async (_ctx = {}, options = {}) => {
   let overrides = {}
+  let providerOptions = {}
 
   return {
     config(cfg) {
       cfg.provider ??= {}
       const was = cfg.provider[PROVIDER] ?? {}
       overrides = { ...(was.models ?? {}) }
+      providerOptions = { ...(was.options ?? {}) }
+      const defaultHost = hostOf(undefined, options, providerOptions)
       const models = Object.fromEntries(
         DEFAULTS
           .filter((m) => !overrides[m.id]?.disabled)
-          .map((m) => [m.id, configModel(m, HOST_DEFAULT, overrides[m.id])]),
+          .map((m) => [m.id, configModel(m, defaultHost, overrides[m.id])]),
       )
       for (const [id, override] of Object.entries(overrides)) {
         if (!models[id] && !override?.disabled) {
           const npm = override?.provider?.npm ?? ANTHROPIC
           const family = npm === RESPONSES ? "codex" : npm === GOOGLE ? "gemini" : "claude"
-          models[id] = configModel({ id, name: id, family }, HOST_DEFAULT, override)
+          models[id] = configModel({ id, name: id, family }, defaultHost, override)
         }
       }
       cfg.provider[PROVIDER] = {
         name: "GAC Suite",
         website: HOST_DEFAULT,
         npm: ANTHROPIC,
-        api: routeFor("claude", HOST_DEFAULT).api,
+        api: routeFor("claude", defaultHost).api,
         ...was,
         models,
       }
@@ -390,40 +422,30 @@ export const GacSuite = async () => {
       icon: ICON,
       methods: [{
         type: "api",
-        label: "GAC API Key",
-        placeholder: "从 gaccode.com/api-keys 复制",
-        prompts: [
-          {
-            type: "select",
-            key: "host",
-            message: "GAC 推理接入点",
-            options: RELAY_OPTIONS,
-          },
-          {
-            type: "text",
-            key: "loginToken",
-            message: "网站 JWT（可选，用于读取网站积分和套餐；留空仅尝试 API Key 基础额度查询）",
-            placeholder: "浏览器控制台 localStorage.token；可直接回车跳过",
-          },
-        ],
+        label: "GAC API Key / 网站 JWT",
+        placeholder: "输入 API Key（推理+基础额度）或网站 JWT（仅查完整额度）",
       }],
 
       async loader(getAuth) {
         const initial = await getAuth()
-        if (initial?.type !== "api" || !initial.key) throw new Error("Sign in with a GAC API Key first")
+        const { apiKey: initKey, loginToken: initToken } = credentialsOf(initial, options, providerOptions)
+        if (!initKey && !initToken) throw new Error("Sign in with a GAC API Key first")
         let geminiBearer = false
         return {
-          apiKey: initial.key,
+          apiKey: initKey || initToken,
           async fetch(input, init = {}) {
             const current = await getAuth()
-            const key = current?.key
-            if (current?.type !== "api" || !key) throw new Error("GAC API Key 未配置")
+            const { apiKey: key, loginToken } = credentialsOf(current, options, providerOptions)
+            if (!key && loginToken) {
+              throw new Error("当前凭证为网站 JWT，仅支持额度查询；推理请使用 GAC API Key")
+            }
+            if (!key) throw new Error("GAC API Key 未配置")
 
             const url = new URL(input instanceof Request ? input.url : String(input))
             const family = managedFamily(url)
             if (!family) throw new Error("Unexpected GAC upstream URL")
 
-            const targetHost = new URL(hostOf(current))
+            const targetHost = new URL(hostOf(current, options, providerOptions))
             url.protocol = targetHost.protocol
             url.host = targetHost.host
             const target = input instanceof Request
@@ -463,7 +485,7 @@ export const GacSuite = async () => {
         const auth = await getAuth()
         if (auth?.type !== "api" || !auth.key) return { error: "未登录", windows: [], signIn: "kept" }
         try {
-          return await buildUsage(auth)
+          return await buildUsage(auth, options, providerOptions)
         } catch (err) {
           return { error: err?.message ?? "读取失败", windows: [], signIn: "kept" }
         }
@@ -474,8 +496,8 @@ export const GacSuite = async () => {
       id: PROVIDER,
       async models(provider, { auth, signal } = {}) {
         const existing = provider?.models ?? {}
-        const key = auth?.type === "api" ? auth.key : undefined
-        const host = hostOf(auth)
+        const { apiKey: key } = credentialsOf(auth, options, providerOptions)
+        const host = hostOf(auth, options, providerOptions)
         const settled = await Promise.allSettled([
           fetchFamilyCatalog("claude", host, key, signal),
           fetchFamilyCatalog("codex", host, key, signal),

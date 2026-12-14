@@ -5,10 +5,11 @@ Magpie 原生插件（Provider ID: `gac-suite`），通过 **一份 GAC API Key*
 ## 安装与使用
 
 ```bash
-# 本地目录安装
-magpie plugin add ./magpie-gateway/plugins
+# 从 GitHub 安装
+magpie plugin add 'github:Liar0320/magpie-gac-suite#v0.1.4'
 
-# 登录（输入 API Key；网站 JWT 可选，留空直接回车跳过）
+# 一步登录：直接粘贴 API Key（默认直连 gaccode.com）
+# 如只需查询网站完整额度，也可直接粘贴网站 JWT（eyJ...）
 magpie plugin login gac-suite
 
 # 刷新动态模型列表
@@ -16,6 +17,24 @@ magpie provider refresh gac-suite
 
 # 查看额度
 magpie quota gac-suite
+```
+
+### 切换 Relay 中继线路（可选）
+
+默认接入点为 `https://gaccode.com`。如需切换到中继线路（如 `relay01`、`relay05`、`relay08`、`relay11`），无需重新登录，直接通过 `magpie plugin options` 设置 `host`（桌面端也可在 Plugin options 中编辑）：
+
+```bash
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' '{"host":"https://relay01.gaccode.com"}'
+magpie provider refresh gac-suite
+
+# 恢复默认主站
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' off
+```
+
+如需在使用 API Key 推理的同时补充网站 JWT 查套餐/USD/加油包，也可一并写入 `options`：
+
+```bash
+magpie plugin options 'github:Liar0320/magpie-gac-suite#v0.1.4' '{"host":"https://gaccode.com","loginToken":"<你的网站JWT>"}'
 ```
 
 ---
@@ -38,11 +57,11 @@ magpie quota gac-suite
 
 | 能力项 | 支持情况 | 说明 |
 |---|---|---|
-| **单 Key 多协议复用** | ✅ 已支持 | 只需在 `magpie plugin login gac-suite` 配置一份 API Key |
+| **单 Key 多协议复用** | ✅ 已支持 | 一步登录输入 API Key 即可（也支持直接输入网站 JWT 仅查完整额度） |
 | **只读额度查询（仅 API Key）** | ✅ 已支持 | 请求 `GET /claudecode/v1/cc-status-line`，展示积分余额/上限、恢复速率、非 `1x` 时段倍率、账号邮箱 |
 | **只读额度查询（含网站 JWT）** | ✅ 已支持 | 额外并发查询 `/api/credits/balance`、`/api/subscriptions`、`/api/me`、`/api/usd-account`、`/api/credits/booster-packs` |
 | **自动申请重置积分（工单）** | ❌ 未启用 | 故意保持完全只读，不自动创建客服工单或变更账号状态 |
-| **Relay 中继节点切换** | ✅ 已支持 | 登录时可选 `gaccode.com`、`relay01`、`relay05`、`relay08`、`relay11`；网站 JWT 始终仅发往 `gaccode.com` |
+| **Relay 中继节点切换** | ✅ 已支持 | 默认 `gaccode.com`；可通过 `magpie plugin options` 切换 `relay01` / `relay05` / `relay08` / `relay11`；网站 JWT 始终仅发往 `gaccode.com` |
 | **用户配置覆盖** | ✅ 已支持 | 保留 `config.provider["gac-suite"].models` 中的自定义 `limit`、`disabled`、`provider` 等覆盖项 |
 | **插件图标** | ✅ 已支持 | 使用 `https://gaccode.com/favicon.png`（与 `magpie-gaccode` 统一） |
 
@@ -53,7 +72,7 @@ magpie quota gac-suite
 1. **Gemini `/gemini/v1beta` 端点兼容性未实测（高关注）**
    - GAC 官方 Gemini 启动器走 Code Assist，而本插件直连 `https://gaccode.com/gemini/v1beta`。流式输出、工具调用、取消请求以及具体账号的模型权限均尚未在真实主站环境验证；如果后续实测不可用，需通过 `models.<id>.disabled` 禁用或切换回 `/genai/v1beta`。
 2. **各 Relay 节点对三路协议的兼容度可能不一致**
-   - 虽然登录时可选择 `gaccode.com`、`relay01`、`relay05`、`relay08`、`relay11`，但并非所有中继节点都一定同时开放 Claude、Codex、Gemini 三路端点；切换线路需重新执行 `magpie plugin login gac-suite`（以及 `magpie provider refresh gac-suite`）。
+   - 默认直连 `https://gaccode.com`；通过 `magpie plugin options` 切换 `relay01`、`relay05`、`relay08`、`relay11` 后，建议执行 `magpie provider refresh gac-suite` 验证该中继下各路模型是否可用。
 3. **模型能力与上下文上限仅为预设声明**
    - 内置的 `200K`/`400K`/`1M` 上下文与 `tool_call`/`reasoning` 字段是配置声明，不代表上游一定支持。例如参考仓库的实测记录指出 GAC Claude 端点会拒绝强制 `tool_choice`（仅支持 `auto` / `none`）；动态拉取到的未知新模型会以 `0`（未知）和 `toolcall: false` 收录，需按需在配置中显式覆盖。
 4. **网站 JWT（`loginToken`）权限面较大**

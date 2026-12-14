@@ -1,6 +1,6 @@
 {
   "name": "magpie-gac-suite",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
   "main": "./gac-suite.mjs",
